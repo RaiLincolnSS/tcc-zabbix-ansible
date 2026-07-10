@@ -1,0 +1,49 @@
+---
+- name: Registro Automatico de Hosts no Zabbix via API
+  hosts: zabbix_agentes
+  gather_facts: no
+  connection: httpapi
+  vars:
+    ansible_network_os: community.zabbix.zabbix
+    ansible_host: 192.168.3.200
+    ansible_user: "Admin"
+    ansible_httpapi_pass: "{{ vault_zabbix_admin_password }}"
+    ansible_httpapi_port: 80
+    ansible_httpapi_use_ssl: false
+    ansible_zabbix_url_path: "zabbix"
+
+  pre_tasks:
+    - name: Get Zabbix API auth token
+      ansible.builtin.uri:
+        url: "http://192.168.3.200/zabbix/api_jsonrpc.php"
+        method: POST
+        body: '{"jsonrpc":"2.0","method":"user.login","params":{"username":"Admin","password":"{{ vault_zabbix_admin_password }}"},"id":1}'
+        body_format: json
+        headers:
+          Content-Type: "application/json"
+        return_content: yes
+      register: zabbix_login
+      no_log: true
+
+    - name: Set API auth key
+      ansible.builtin.set_fact:
+        ansible_zabbix_auth_key: "{{ zabbix_login.json.result }}"
+
+  tasks:
+    - name: Criar o host no Zabbix Server e associar o Template Linux by Zabbix agent
+      community.zabbix.zabbix_host:
+        host_name: "{{ inventory_hostname }}"
+        visible_name: "TCC Cliente - {{ inventory_hostname }}"
+        host_groups:
+          - Linux servers
+        link_templates:
+          - Linux by Zabbix agent
+        status: enabled
+        state: present
+        interfaces:
+          - type: 1
+            main: 1
+            useip: 1
+            ip: "{{ inventory_hostname }}"
+            dns: ""
+            port: "10050"

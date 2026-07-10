@@ -1,0 +1,53 @@
+---
+- name: Preparacao do ambiente e instalacao do Zabbix Agent 2 (7.0) nos Clientes
+  hosts: zabbix_agentes
+  become: yes 
+  tasks:
+
+    - name: Baixar o pacote de repositorio do Zabbix 7.0 LTS
+      get_url:
+        url: https://repo.zabbix.com/zabbix/7.0/ubuntu/pool/main/z/zabbix-release/zabbix-release_7.0-2+ubuntu22.04_all.deb
+        dest: /tmp/zabbix-release.deb
+
+    - name: Instalar o repositorio do Zabbix 7.0
+      apt:
+        deb: /tmp/zabbix-release.deb
+        state: present
+
+    - name: Atualizar o apt cache
+      apt:
+        update_cache: yes
+
+    - name: Garantir que o Zabbix Agent antigo seja removido (evitar conflito)
+      apt:
+        name: zabbix-agent
+        state: absent
+
+    - name: Instalar o Zabbix Agent 2 (Versao 7.0)
+      apt:
+        name: zabbix-agent2
+        state: latest
+
+    - name: Configurar o IP do Zabbix Server (Verificacoes Passivas)
+      lineinfile:
+        path: /etc/zabbix/zabbix_agent2.conf
+        regexp: '^Server='
+        line: 'Server=192.168.3.200'
+
+    - name: Configurar o IP do Zabbix Server (Verificacoes Ativas)
+      lineinfile:
+        path: /etc/zabbix/zabbix_agent2.conf
+        regexp: '^ServerActive='
+        line: 'ServerActive=192.168.3.200'
+
+    - name: Configurar o Hostname do Agente
+      lineinfile:
+        path: /etc/zabbix/zabbix_agent2.conf
+        regexp: '^Hostname='
+        line: 'Hostname={{ inventory_hostname }}'
+
+    - name: Reiniciar o servico do Zabbix Agent 2 para aplicar alteracoes
+      systemd:
+        name: zabbix-agent2
+        enabled: yes
+        state: restarted

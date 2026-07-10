@@ -1,0 +1,12 @@
+# Arquivo de variáveis sensíveis - Ansible Vault
+# Este arquivo deve ser criptografado com: ansible-vault encrypt group_vars/all/vault.yml
+#
+# Para criar este arquivo criptografado:
+#   $ ansible-vault create group_vars/all/vault.yml
+#
+# Para editar:
+#   $ ansible-vault edit group_vars/all/vault.yml
+#
+# Variáveis protegidas:
+vault_db_password: "admin"
+vault_zabbix_admin_password: "zabbix"
