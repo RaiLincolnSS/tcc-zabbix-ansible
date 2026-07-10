@@ -83,7 +83,51 @@ tcc-zabbix-ansible/
   ansible-galaxy collection install community.zabbix
   ```
 
-> **Nota:** a rede utiliza modo *bridge* na interface `enp6s0` com IPs fixos na faixa `192.168.3.0/24`. Ajuste o `Vagrantfile` e o `inventory.ini` conforme a sua rede local.
+## 🌐 Importante: Ajuste a Faixa de IP para a Sua Rede
+
+Este projeto utiliza rede em modo **bridge** com IPs fixos na faixa `192.168.3.0/24` e a interface de rede `enp6s0`. **Esses valores refletem a rede local onde o projeto foi desenvolvido e provavelmente serão diferentes na sua máquina.** Antes de executar, verifique a sua rede e ajuste os arquivos.
+
+### 1. Descubra a faixa de IP e a interface da sua rede
+
+No Linux, execute:
+
+```bash
+ip route
+```
+
+A saída será algo como:
+
+```
+default via 192.168.0.1 dev wlp3s0
+192.168.0.0/24 dev wlp3s0 proto kernel scope link src 192.168.0.15
+```
+
+Neste exemplo, a faixa da rede é `192.168.0.0/24` e a interface é `wlp3s0`. Escolha IPs **livres** dentro dessa faixa para as VMs (ex: `192.168.0.200` a `192.168.0.203`). Para confirmar que um IP está livre, use `ping -c 2 192.168.0.200` — se não houver resposta, ele provavelmente está disponível.
+
+> No Windows, o comando equivalente é `ipconfig`; no macOS, `ifconfig` ou `netstat -rn`.
+
+### 2. Atualize os arquivos com a sua faixa de IP
+
+Se a sua rede for diferente de `192.168.3.0/24`, altere os IPs e a interface nos seguintes arquivos:
+
+| Arquivo | O que alterar |
+|---|---|
+| `Vagrantfile` | IPs das 4 VMs (`192.168.3.200` a `192.168.3.203`) e a interface no parâmetro `bridge: "enp6s0"` |
+| `inventory.ini` | IPs dos hosts nos grupos `zabbix_server` e `zabbix_agentes` |
+| `setup-zabbix.yml` | IP do servidor nas linhas `Server=192.168.3.200` e `ServerActive=192.168.3.200` |
+| `register-hosts.yml` | IP do servidor em `ansible_host` e na URL da API (`http://192.168.3.200/zabbix/api_jsonrpc.php`) |
+
+**Dica:** para trocar todos os IPs de uma vez, use o `sed` na raiz do projeto (ajuste a faixa de destino conforme a sua rede):
+
+```bash
+sed -i 's/192\.168\.3\./192.168.0./g' Vagrantfile inventory.ini setup-zabbix.yml register-hosts.yml
+```
+
+E não esqueça de ajustar também o nome da interface no `Vagrantfile`:
+
+```bash
+sed -i 's/enp6s0/wlp3s0/g' Vagrantfile
+```
 
 ## 🚀 Como Executar
 
@@ -94,22 +138,24 @@ tcc-zabbix-ansible/
    cd tcc-zabbix-ansible
    ```
 
-2. Crie o arquivo `.vault_pass` com a senha do Ansible Vault (o mesmo usado para criptografar o `vault.yml`):
+2. Verifique a sua faixa de IP e ajuste os arquivos, conforme a seção [Importante: Ajuste a Faixa de IP para a Sua Rede](#-importante-ajuste-a-faixa-de-ip-para-a-sua-rede).
+
+3. Crie o arquivo `.vault_pass` com a senha do Ansible Vault (o mesmo usado para criptografar o `vault.yml`):
 
    ```bash
    echo "sua-senha-do-vault" > .vault_pass
    chmod 600 .vault_pass
    ```
 
-3. Suba o ambiente completo:
+4. Suba o ambiente completo:
 
    ```bash
    vagrant up
    ```
 
-4. Ao final do provisionamento, acesse a interface web do Zabbix:
+5. Ao final do provisionamento, acesse a interface web do Zabbix:
 
-   - **URL:** http://192.168.3.200/zabbix
+   - **URL:** http://192.168.3.200/zabbix *(substitua pelo IP do servidor definido na sua rede)*
    - **Usuário:** `Admin`
    - **Senha:** definida no Ansible Vault
 
